@@ -1,0 +1,545 @@
+<!doctype html>
+<html data-v-d1e18ca25135c8de="" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Cathedral — a labyrinth</title>
+<style>
+  :root{
+    --bg:#07060a; --ink:#e8e2d6; --dim:#8a8478; --gold:#c9a44c; --rose:#b6476b; --teal:#3fb8b0;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%;margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.5 ui-serif,Georgia,"Times New Roman",serif;
+    display:grid; place-items:center; overflow-x:hidden; overflow-y:auto;
+    padding:20px 0;
+  }
+  canvas#vault{position:fixed; inset:0; width:100%; height:100%; display:block; pointer-events:none}
+  .frame{
+    position:relative; z-index:2; width:min(680px,92vw);
+    padding:36px 34px 28px;
+    background:rgba(7,6,10,.72);
+    border:1px solid rgba(201,164,76,.28);
+    box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 30px 80px -30px #000;
+    backdrop-filter:blur(4px);
+    transition:border-color .6s, box-shadow .6s;
+  }
+  .frame.glow{border-color:rgba(201,164,76,.75); box-shadow:0 0 40px -6px rgba(201,164,76,.35), 0 30px 80px -30px #000}
+  .orn{font-size:13px;letter-spacing:.5em;color:var(--gold);text-align:center;opacity:.55;margin:0 0 14px}
+  h1{
+    font-weight:400; font-size:clamp(26px,5vw,40px); letter-spacing:.02em;
+    margin:0 0 6px; text-align:center; line-height:1.12;
+    text-wrap:balance;
+  }
+  .sub{text-align:center;color:var(--dim);font-style:italic;margin:0 0 22px;font-size:14.5px}
+  .rules{display:grid;gap:10px;margin:0 0 22px}
+  .rule{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start}
+  .n{
+    font:11px/1.9 ui-monospace,monospace; color:var(--gold);
+    border:1px solid rgba(201,164,76,.4); text-align:center;
+    border-radius:50%; width:22px; height:22px;
+  }
+  .rule p{margin:0;font-size:14.5px;color:#cfc8ba}
+  .rule em{color:var(--ink);font-style:normal;border-bottom:1px dotted rgba(232,226,214,.4)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+  button{
+    font:inherit; font-size:13px; letter-spacing:.14em; text-transform:uppercase;
+    padding:12px 22px; min-height:44px; cursor:pointer;
+    background:none; color:var(--ink);
+    border:1px solid rgba(232,226,214,.28);
+    transition:.25s;
+  }
+  button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+  button.primary{background:var(--gold);border-color:var(--gold);color:#12100b;font-weight:600}
+  button.primary:hover{background:#e0bb62;color:#000}
+  button.subtle{border-color:rgba(232,226,214,.16);color:var(--dim);font-size:11.5px;padding:10px 16px;min-height:38px}
+  button.subtle:hover{border-color:var(--teal);color:var(--teal)}
+  .note{margin:14px 0 0;text-align:center;font:11px/1.6 ui-monospace,monospace;color:#6d675c;letter-spacing:.06em}
+  .steps{margin:14px auto;padding:0 0 0 1.4em;color:#cfc8ba;font-size:14px;max-height:260px;overflow-y:auto;max-width:420px}
+  .steps li{margin:0 0 7px; padding-left:2px}
+  .steps li::marker{color:var(--gold);font-family:ui-monospace,monospace;font-size:11px}
+  .big{font-size:clamp(20px,4vw,27px);text-align:center;margin:0 0 8px;line-height:1.25}
+  .fin{margin:16px 0 0;font:12px/1.7 ui-monospace,monospace;color:var(--dim);text-align:center}
+  .hidden{display:none}
+  .chip{color:var(--teal)}
+  .switch{display:flex;gap:8px;align-items:center;justify-content:center;font:12px ui-monospace,monospace;color:#8a8478;margin:0 0 18px;cursor:pointer}
+  .figline{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 14px;color:#8a8478}
+  .fig{width:112px;height:52px;stroke:var(--gold);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+  .fig use{stroke:hsl(var(--hue,40) 60% 62%);color:hsl(var(--hue,40) 60% 62%)}
+  #artTag{font:12px/1.4 ui-monospace,monospace;letter-spacing:.08em}
+  #caption{font-size:14px;color:var(--teal);text-align:center;margin:0 0 12px;min-height:22px}
+  #sign{margin:0 0 16px;font-style:italic;color:#cfc8ba;font-size:15px;min-height:44px;text-align:center}
+  #echo{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0 0}
+  .stale{animation:wait .45s steps(2,end) infinite alternate}
+  @keyframes wait{to{opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.frame{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="porch-arch"><path d="M28 44V24a16 16 0 0 1 32 0v20M36 44V26a8 8 0 0 1 16 0v18"/><circle cx="68" cy="16" r="3"/></g>
+  <g id="nave-columns"><path d="M26 44V10M74 44V10M20 10h12M68 10h12M30 36h34M30 26h34"/></g>
+  <g id="cloister-spine"><path d="M22 40h30a8 8 0 0 0 8-8V18a8 8 0 0 1 8-8h6M22 32h24a6 6 0 0 0 6-6"/></g>
+  <g id="chapel-window"><path d="M40 44V22a10 10 0 0 1 20 0v22M40 32h20M40 38h20M50 12v32"/></g>
+  <g id="reliquary-cupboard"><path d="M28 12h44v32H28zM28 22h44M28 32h44M44 12v32M56 12v32"/></g>
+  <g id="apse-alcoves"><path d="M26 44V26a6 6 0 0 1 12 0v18M44 44V22a6 6 0 0 1 12 0v22M62 44V26a6 6 0 0 1 12 0v18"/></g>
+  <g id="under-lowvault"><path d="M22 36a28 14 0 0 1 56 0M30 38a20 9 0 0 1 40 0M22 36v8M78 36v8"/></g>
+  <g id="crypt-shelves"><path d="M24 40h52M26 40V24M74 40V24M26 32h48M34 24h8M46 24h8M58 24h8"/></g>
+  <g id="bone-stack"><path d="M24 14h52M26 22h48M28 30h44M32 38h36"/></g>
+  <g id="vault-door"><path d="M34 44V14h32v30M34 26h32M40 34h6"/><circle cx="62" cy="34" r="2"/></g>
+  <g id="tower-rope"><path d="M50 8v36M46 20h8M46 32h8M40 44h20"/></g>
+  <g id="belfry-rope"><path d="M30 8h40M38 8v20M62 8v30M50 44l6-8"/></g>
+  <g id="stair-spiral"><path d="M50 8a14 14 0 0 1 0 28 10 10 0 0 1 0-20 6 6 0 0 1 0 12"/><path d="M28 40h44"/></g>
+  <g id="chancel-none"><path d="M20 40h60M24 40V10M76 40V10"/></g>
+  <g id="light-door"><path d="M40 44V12h22v32M62 12l14-6v38l-14 6"/><circle cx="58" cy="28" r="1.6"/></g>
+</defs></svg>
+<canvas id="vault" aria-hidden="true"></canvas>
+<main class="frame" id="frame">
+  <p class="orn">✦ ✦ ✦</p>
+
+  <section id="intro">
+    <h1>Night Cathedral</h1>
+    <p class="sub">A small labyrinth told by ear, then by eye. About three minutes, twelve rooms.</p>
+    <div class="rules">
+      <div class="rule"><span class="n">1</span><p>Everything starts here: the porch. Enter the door; the bell-keeper, Claude, rings somewhere ahead.</p></div>
+      <div class="rule"><span class="n">2</span><p><em>Pressing Tap or anywhere</em> is listening for him. The room's caption answers what the ring meant.</p></div>
+      <div class="rule"><span class="n">3</span><p>Take the direction the sign names. Wrong step, no penalty — the cathedral gently shoves you back a room.</p></div>
+      <div class="rule"><span class="n">4</span><p>One free <em>back</em>, a free hint, and pictures when sound is off. Twelve rooms, then the light.</p></div>
+    </div>
+    <label class="switch"><input type="checkbox" id="soundOn"> sound on — a bell, and spoken signs</label>
+    <div class="actions"><button id="begin" class="primary">Enter the porch</button></div>
+    <p class="note" id="earNote">With sound off, the picture and caption carry every sign.</p>
+    <p class="note" id="engine">voice: checking…</p>
+  </section>
+
+  <section id="play" class="hidden">
+    <div class="figline" id="figline" aria-hidden="true">
+      <svg viewBox="0 0 100 46" class="fig"><use id="fig" href="#porch-arch"/></svg>
+      <span id="artTag"></span>
+    </div>
+    <h1 id="room">The porch</h1>
+    <p id="drift" class="sub" aria-live="polite"></p>
+    <p id="caption"></p>
+    <p id="sign"></p>
+    <p class="note" style="margin:0 0 10px">press <b class="chip">Tap</b> (or Space) to listen for Claude</p>
+    <div id="echo"></div>
+    <div class="actions" style="margin-top:16px"><button id="tapBtn" class="primary">Tap</button></div>
+  </section>
+
+  <section id="end" class="hidden">
+    <p class="orn">✦</p>
+    <p class="big" id="verdict"></p>
+    <ol class="steps" id="receipt"></ol>
+    <p class="fin" id="stats"></p>
+    <div class="actions"><button id="again" class="primary">Walk it again</button></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const $ = s => document.querySelector(s);
+const R = (id, name, sign, drift, correct) => ({ id, name, sign, drift, correct });
+
+const rooms = {
+  porch:     R("porch",     "The porch",          "The porch is dark. The bell-keeper's lantern sways ahead, north.",
+               "Cold air, and somewhere a door is already open.", "north"),
+  nave:      R("nave",      "The nave",           "The bell-keeper waits in the nave. Listen for the organ on his left — heavy and sure.",
+               "A long hall. The floor remembers footsteps.", "left"),
+  cloister:  R("cloister",  "The cloister",       "A covered walkway that turns in on itself. Somewhere a bell, muffled east.",
+               "Cold stone on all four sides.", "east"),
+  vault:     R("vault",     "The vault",          "A shut door on iron hinges. A faint draft pulls north into the crypt.",
+               "A room for a swallowed candle.", "north"),
+  chapel:    R("chapel",    "The side chapel",    "A side chapel, one window lit. Something hums at the altar.",
+               "Stained glass, most of it cracked.", "altar"),
+  reliquary: R("reliquary", "The reliquary",      "A room of wax and small drawers. The keeper fades north, thin and far.",
+               "Cedar dust and sealed brass.", "north"),
+  apse:      R("apse",      "The apse",           "An apse, four alcoves, each one louder toward the east.",
+               "The east end. Someone leaves the light on here.", "east"),
+  under:     R("under",     "The under-apse",     "A low vault of identical arches under the alcoves. Steps sink down into silence.",
+               "Every arch the same as the last.", "down"),
+  crypt:     R("crypt",     "The crypt",          "Low under the apse. Nothing rings here, only a draft pulling east.",
+               "Low ceiling. Old names.", "east"),
+  boneRoom:  R("boneRoom",  "The bone-room",      "Bones stacked to the ceiling. The keeper is off to the east, humming.",
+               "It is smaller than it should be.", "east"),
+  tower:     R("tower",     "The bell-tower",     "The bell-rope hangs at your shoulder, leading straight up into the dark.",
+               "Stone, cold, going up.", "up"),
+  belfry:    R("belfry",    "The belfry",         "A bell-rope, open sky, and a narrow stair turning down out of the wind.",
+               "Wind, and iron above the roof edge.", "down"),
+  stairFall: R("stairFall", "The stair-fall",     "A stair turns out of the wind. The lantern hangs down at the foot of it.",
+               "A pause in the weather.", "down"),
+  chancel:   R("chancel",   "The silent chancel", "The keeper is silent. The chancel opens toward the light.",
+               "The last hall. No bells here at all.", "toward"),
+  light:     R("light",     "The light",          "You are out.",
+               "You can hear the morning through the door.", null)
+};
+
+/* connected, verified floor plan — every room key matches rooms[id] and art[id] */
+const local = {
+  porch:     { north: "nave" },
+  nave:      { left: "chapel", right: "cloister" },
+  cloister:  { east: "chapel", south: "vault" },
+  vault:     { north: "crypt", east: "cloister" },
+  chapel:    { altar: "reliquary", south: "nave" },
+  reliquary: { north: "apse", west: "cloister" },
+  apse:      { east: "under", south: "reliquary" },
+  under:     { down: "crypt", north: "apse" },
+  crypt:     { east: "boneRoom", up: "under" },
+  boneRoom:  { east: "tower", west: "crypt" },
+  tower:     { up: "belfry", down: "boneRoom" },
+  belfry:    { down: "stairFall", south: "tower" },
+  stairFall: { down: "chancel", up: "belfry" },
+  chancel:   { toward: "light", up: "stairFall" },
+  light:     {}
+};
+
+const art = {
+  porch:     { id: "porch-arch",         hue: 36,  tag: "an open arch, cold air" },
+  nave:      { id: "nave-columns",       hue: 42,  tag: "two rows of columns" },
+  cloister:  { id: "cloister-spine",     hue: 200, tag: "a covered walkway, turning in on itself" },
+  vault:     { id: "vault-door",         hue: 40,  tag: "a shut door, iron-hinged" },
+  chapel:    { id: "chapel-window",      hue: 330, tag: "one lit window, over an altar" },
+  reliquary: { id: "reliquary-cupboard", hue: 28,  tag: "a wall of small drawers" },
+  apse:      { id: "apse-alcoves",       hue: 48,  tag: "four alcoves, one louder" },
+  under:     { id: "under-lowvault",     hue: 22,  tag: "a low vault of identical arches" },
+  crypt:     { id: "crypt-shelves",      hue: 18,  tag: "shelves of long boxes" },
+  boneRoom:  { id: "bone-stack",         hue: 46,  tag: "a ceiling of bones" },
+  tower:     { id: "tower-rope",         hue: 210, tag: "a rope up through a stone shaft" },
+  belfry:    { id: "belfry-rope",        hue: 214, tag: "a bell-rope, and open sky" },
+  stairFall: { id: "stair-spiral",       hue: 38,  tag: "a stair spiralling into weather" },
+  chancel:   { id: "chancel-none",       hue: 52,  tag: "an empty chancel" },
+  light:     { id: "light-door",         hue: 58,  tag: "a door standing open" }
+};
+
+const FINAL = "light";
+const VERDICT = {
+  clean: "You walked it clean. Claude never had to argue with you once.",
+  lost:  "You made it out. Part of it had to carry you.",
+  mute:  "Finished without a sound. You read the cathedral with your eyes, and it let you."
+};
+
+const DIRS = {
+  north: "north",
+  south: "south",
+  east: "east",
+  west: "west",
+  left: "left",
+  right: "right",
+  altar: "the altar",
+  up: "the stair up",
+  down: "the stair down",
+  toward: "toward the light"
+};
+
+/* ---------- state ---------- */
+let state = "intro", trail = [], fell = 0, redoUsed = false, hinted = false;
+let current = null, awaiting = false, voice = null, startedAt = 0;
+let muted = true, taps = 0, dirty = false;
+
+/* ---------- dom ---------- */
+const frame = $("#frame"), echo = $("#echo"), engineLine = $("#engine");
+const show = id => ["intro", "play", "end"].forEach(s => $("#" + s).classList.toggle("hidden", s !== id));
+
+/* ---------- sound ---------- */
+let ac = null;
+const bus = () => (ac ??= new (window.AudioContext || window.webkitAudioContext)());
+const resume = () => { if (!muted) { const c = bus(); if (c.state !== "running") c.resume(); } };
+
+function tone(spec){
+  if (muted) return;
+  const c = bus(), t = c.currentTime;
+  for (const {type="sine", f=440, f2=null, a=.01, d=.3, g=.12, delay=0} of spec){
+    const o = c.createOscillator(), amp = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t + delay);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + delay + d);
+    amp.gain.setValueAtTime(0.0001, t + delay);
+    amp.gain.exponentialRampToValueAtTime(g, t + delay + a);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + delay + a + d);
+    o.connect(amp).connect(c.destination);
+    o.start(t + delay); o.stop(t + delay + a + d + .05);
+  }
+}
+const sfx = {
+  step:  () => tone([{type:"triangle", f:196, f2:160, a:.004, d:.10, g:.07}]),
+  ring:  () => tone([{type:"sine", f:880, a:.005, d:.5, g:.13},{type:"sine", f:1320, a:.005, d:.35, g:.05, delay:.02}]),
+  organ: () => tone([{f:98, a:.01, d:.45, g:.16},{f:147, a:.01, d:.45, g:.1, delay:.02},{f:196, a:.01, d:.4, g:.05, delay:.04}]),
+  chime: () => tone([{f:602, a:.005, d:.5, g:.12},{f:905, a:.005, d:.3, g:.04, delay:.01}]),
+  push:  () => tone([{type:"sawtooth", f:220, f2:130, a:.005, d:.22, g:.07},{type:"sine", f:70, a:.005, d:.3, g:.12}]),
+  win:   () => tone([{f:523,a:.01,d:.6,g:.12},{f:659,a:.01,d:.6,g:.1,delay:.12},{f:784,a:.01,d:1.1,g:.12,delay:.24}])
+};
+
+function speak(text){
+  if (muted || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = .93; u.pitch = .82; u.volume = .95;
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+function pickVoice(){
+  if (!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v => /en-GB/i.test(v.lang)) || vs.find(v => /Google UK|Daniel|Arthur/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null;
+  engineLine.textContent = voice
+    ? `voice: ${voice.name} — ready if sound is enabled`
+    : "voice: system default";
+}
+if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+else engineLine.textContent = "voice: visual mode — press Tap to read every sign";
+
+/* ---------- canvas: the vault, a line that remembers ---------- */
+const cv = $("#vault"), cx = cv.getContext("2d");
+let W = 0, H = 0, last = 0, ripple = null, cursor = { x: 0, y: 0 };
+const pts = {}, cam = { x: 0, y: 0, z: .06 };
+function size(){ W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
+addEventListener("resize", size); size();
+
+function note(roomId){
+  if (state !== "play") return;
+  const now = performance.now();
+  if (now - last < 45) return;
+  last = now;
+  cursor.x += (Math.random() - .5) * 420;
+  cursor.y += (Math.random() - .5) * 280;
+  (pts[roomId] ||= []).push({ x: cursor.x, y: cursor.y, t: now });
+}
+function spawnRipple(clientX, clientY){
+  const x = (typeof clientX === "number" ? clientX : innerWidth / 2) * devicePixelRatio;
+  const y = (typeof clientY === "number" ? clientY : innerHeight / 2) * devicePixelRatio;
+  ripple = { x, y, t: performance.now() };
+}
+function flashFrame(){
+  if (frame.animate){
+    frame.animate([{ transform: "translateX(-7px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }],
+      { duration: 260, easing: "ease-out" });
+  }
+}
+function ctxRing(r, k){
+  cx.save(); cx.strokeStyle = `rgba(182,71,107,${(1 - k) * .75})`; cx.lineWidth = 2 * devicePixelRatio;
+  cx.beginPath(); cx.arc(r.x, r.y, (8 + k * 140) * devicePixelRatio, 0, Math.PI * 2); cx.stroke(); cx.restore();
+}
+(function loop(){
+  cx.clearRect(0, 0, W, H);
+  const now = performance.now(), life = 18000;
+  const all = Object.values(pts).flat();
+  if (all.length){
+    const mx = all.reduce((s, p) => s + p.x, 0) / all.length;
+    const my = all.reduce((s, p) => s + p.y, 0) / all.length;
+    cam.x += (mx - cam.x) * .05; cam.y += (my - cam.y) * .05;
+    cam.z += ((all.length > 40 ? .18 : .24) - cam.z) * .05;
+  }
+  if (ripple){ const k = (now - ripple.t) / 1100; if (k < 1) ctxRing(ripple, k); else ripple = null; }
+  cx.save(); cx.translate(W / 2, H / 2); cx.scale(cam.z, cam.z); cx.translate(-cam.x, -cam.y);
+  for (const [key, list] of Object.entries(pts)){
+    const alive = list.filter(p => now - p.t < life); pts[key] = alive;
+    cx.lineWidth = 1.2 / cam.z;
+    for (let i = 1; i < alive.length; i++){
+      const a = 1 - (now - alive[i].t) / life;
+      cx.strokeStyle = `rgba(201,164,76,${a * .45})`;
+      cx.beginPath(); cx.moveTo(alive[i-1].x, alive[i-1].y); cx.lineTo(alive[i].x, alive[i].y); cx.stroke();
+    }
+    for (const p of alive){
+      const a = 1 - (now - p.t) / life;
+      cx.fillStyle = `rgba(232,226,214,${a * .55})`;
+      cx.beginPath(); cx.arc(p.x, p.y, 2.2 / cam.z, 0, Math.PI * 2); cx.fill();
+    }
+    if (!alive.length) delete pts[key];
+  }
+  cx.restore();
+  requestAnimationFrame(loop);
+})();
+
+/* ---------- room art & choices ---------- */
+function nameArt(){
+  const a = art[current.id];
+  if (!a){ $("#artTag").textContent = ""; return; }
+  const f = $("#fig");
+  f.setAttribute("href", "#" + a.id);
+  f.style.setProperty("--hue", a.hue);
+  $("#artTag").textContent = a.tag;
+}
+
+function mountChoices(){
+  const exits = Object.keys(local[current.id] || {});
+  const canBack = trail.length > 1 && !redoUsed;
+  $("#sign").textContent = current.sign;
+  echo.innerHTML =
+    exits.map(k => `<button data-go="${k}">${DIRS[k] || k}</button>`).join("") +
+    (canBack ? `<button class="subtle" data-redo="1">back — the last room</button>` : "") +
+    `<button class="subtle" data-hint="1">Ring again — no cost</button>`;
+  echo.querySelectorAll("button").forEach(b => {
+    b.onclick = ev => {
+      ev.stopPropagation();
+      choose(b, ev);
+    };
+  });
+}
+
+/* ---------- flow ---------- */
+function render(){
+  awaiting = false;
+  hinted = false;
+  $("#room").textContent = current.name;
+  $("#drift").textContent = current.drift;
+  $("#caption").textContent = "";
+  frame.classList.add("glow");
+  sfx.step();
+  nameArt();
+  note(current.id);
+  speak(`You are in ${current.name.replace(/^The /, "the ")}. ${current.sign}`);
+  if (current.id === FINAL){
+    echo.innerHTML = "";
+    $("#sign").textContent = current.sign;
+    setTimeout(win, 1200);
+    return;
+  }
+  if (state !== "play") return;
+  mountChoices();
+}
+
+function cueFor(){
+  if (local[current.id] && "left" in local[current.id]) return "left";
+  if (current.id === "crypt") return "no-ring";
+  return "still";
+}
+function beep(kind = "ring"){
+  if (kind === "left"){ sfx.ring(); setTimeout(() => sfx.organ(), 450); }
+  else if (kind === "still" || kind === "no-ring") sfx.chime();
+  else sfx.ring();
+}
+function lightSign(){
+  if (local[current.id] && "left" in local[current.id]) speak("The bell, ahead. Then the organ, heavy on his left.");
+  else if (current.id === "crypt") speak("No bell at all. Only the draft pulling east.");
+  else speak(`The bell answers: ${DIRS[current.correct] || current.correct}.`);
+}
+
+function answerIn(){
+  const a = art[current.id];
+  const dir = current.correct;
+  if (!a || !dir) return "";
+  return `${a.tag} — Claude rings ${DIRS[dir] || dir}.`;
+}
+
+function press(ev){
+  if (state !== "play" || !current || awaiting) return;
+  taps++; dirty = true;
+  spawnRipple(ev && ev.clientX, ev && ev.clientY);
+  note(current.id);
+  if (!muted){ beep(cueFor()); lightSign(); }
+  if (current.id === FINAL){
+    $("#caption").textContent = "The door stands open.";
+    return;
+  }
+  $("#caption").textContent = answerIn();
+  $("#caption").classList.add("stale");
+  setTimeout(() => $("#caption").classList.remove("stale"), 450);
+}
+
+function hint(){
+  if (awaiting || !current || !current.correct) return;
+  hinted = true;
+  sfx.chime();
+  const dirLabel = DIRS[current.correct] || current.correct;
+  $("#caption").textContent = `Claude makes it plain: take ${dirLabel}.`;
+  speak(`Claude makes it plain: ${dirLabel}.`);
+}
+
+function step(dir){
+  if (awaiting || !current) return;
+  const exits = local[current.id];
+  if (!exits || !exits[dir]) return;
+  const destId = exits[dir];
+  const place = rooms[destId];
+  if (!place) return;
+  current = place;
+  trail.push(place.id);
+  render();
+}
+
+function choose(btn, ev){
+  if (awaiting) return;
+  if (btn.dataset.hint){ hint(); return; }
+  if (btn.dataset.redo){
+    if (trail.length <= 1 || redoUsed) return;
+    redoUsed = true;
+    trail.pop();
+    const prevId = trail[trail.length - 1];
+    current = rooms[prevId] || rooms.porch;
+    render();
+    return;
+  }
+  const way = btn.dataset.go;
+  if (!way) return;
+  spawnRipple(ev && ev.clientX, ev && ev.clientY);
+  taps++;
+
+  /* If the player took a wrong branch after hearing the sign (or away from the main path in a single-exit dead end),
+     gently shove them back one room unless it's the cloister side-detour from nave */
+  const isWrong = current.correct && way !== current.correct && !(current.id === "nave" && way === "right");
+  if (isWrong && (hinted || trail.length > 1)){
+    awaiting = true;
+    fell++; dirty = true;
+    sfx.push();
+    flashFrame();
+    echo.innerHTML = "";
+    $("#caption").textContent = "A shove, not a slap. The cathedral walks you back a room.";
+    speak("A shove, not a slap. The cathedral walks you back a room.");
+    setTimeout(() => {
+      if (trail.length > 1) trail.pop();
+      const backId = trail[trail.length - 1] || "porch";
+      current = rooms[backId] || rooms.porch;
+      render();
+    }, 750);
+    return;
+  }
+
+  step(way);
+}
+
+function win(){
+  state = "end"; awaiting = false;
+  sfx.win();
+  frame.classList.remove("glow");
+  const secs = Math.max(1, Math.round((performance.now() - startedAt) / 1000));
+  const bpm = Math.max(1, Math.round((taps * 60) / secs));
+  $("#verdict").textContent = muted ? VERDICT.mute : fell === 0 ? VERDICT.clean : VERDICT.lost;
+  $("#receipt").innerHTML = trail
+    .filter((r, i) => r !== trail[i - 1])
+    .map(r => `<li>${(rooms[r] && rooms[r].name) || r}</li>`).join("");
+  $("#stats").textContent = `pushed back ${fell} time${fell === 1 ? "" : "s"} · ${Math.floor(secs/60)}m ${secs%60}s · ${bpm} presses/min · ${muted ? "by eye" : "by ear"}`;
+  show("end");
+  speak(muted ? "The door stands open. You are out." : $("#verdict").textContent);
+}
+
+function start(){
+  const silent = !$("#soundOn").checked;
+  muted = silent;
+  resume();
+  state = "play"; fell = 0; taps = 0; redoUsed = false; hinted = false; dirty = true; awaiting = false;
+  cursor = { x: 0, y: 0 };
+  for (const k of Object.keys(pts)) delete pts[k];
+  startedAt = performance.now();
+  document.body.classList.toggle("silent", silent);
+  show("play");
+  trail = ["porch"];
+  current = rooms.porch;
+  render();
+}
+
+/* ---------- wiring ---------- */
+$("#begin").onclick = () => start();
+$("#tapBtn").onclick = e => { e.stopPropagation(); press(e); };
+$("#again").onclick = () => { show("intro"); state = "intro"; dirty = false; };
+document.addEventListener("click", e => {
+  if (e.target.closest("#echo button") || e.target.id === "tapBtn" || e.target.closest("#intro") || e.target.closest("#end")) return;
+  press(e);
+});
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && state === "play"){ e.preventDefault(); press(); }
+});
+addEventListener("beforeunload", e => { if (dirty && state === "play"){ e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>
